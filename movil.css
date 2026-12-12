@@ -1,0 +1,60 @@
+/* Estilos solo del móvil (html.movil). La app del PC no carga este archivo: mismos colores, letras y tarjetas, en una columna. */
+html.movil{-webkit-text-size-adjust:100%;--rail-h:0px;--tabbar-h:calc(62px + env(safe-area-inset-bottom))}
+html.movil body{min-height:100dvh;overflow-x:hidden}
+html.movil .main{max-width:100%;padding:14px 14px calc(var(--tabbar-h) + 18px);overflow-x:hidden}
+
+/* Barra de secciones: abajo, con iconos y nombre corto */
+html.movil .rail{position:fixed;inset:auto 0 0 0;top:auto;height:var(--tabbar-h);padding:0 0 env(safe-area-inset-bottom);gap:0;border-bottom:0;border-top:1px solid var(--line2);z-index:40;display:flex}
+html.movil .brand{display:none}
+html.movil .rail nav{flex:1;display:flex;gap:0;overflow-x:auto;scrollbar-width:none}
+html.movil .rail nav::-webkit-scrollbar{display:none}
+html.movil .tab{flex:1 0 58px;height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:9.5px;letter-spacing:.04em;padding:0 2px}
+html.movil .tab::before{display:none}
+html.movil .tab svg{display:block;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+html.movil .tab[aria-selected=true]{box-shadow:inset 0 2px var(--g3);color:var(--ink)}
+html.movil .tab[aria-selected=true] svg{stroke:var(--gtext)}
+html.movil .rail-foot{position:fixed;top:0;right:0;left:0;margin:0;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:calc(6px + env(safe-area-inset-top)) 14px 6px;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line2);z-index:39}
+html.movil .rail-foot>small{max-width:none;font-size:10.5px}
+html.movil #sync-state.ok{color:var(--gtext)}
+html.movil #sync-state.off{color:var(--warn,#d9a441)}
+html.movil #rail-streak{font-size:11.5px}
+html.movil #report-btn{padding:6px 10px;font-size:11.5px}
+html.movil .main{padding-top:calc(52px + env(safe-area-inset-top))}
+html.movil #session-bar{top:calc(48px + env(safe-area-inset-top))}
+
+/* Todo a una columna */
+html.movil .view.active{display:grid;grid-template-columns:minmax(0,1fr)!important;row-gap:14px}
+html.movil .view.active>*{grid-column:1!important;grid-row:auto!important;margin-left:0!important;padding-left:0!important;border-left:0!important}
+html.movil .view h1{font-size:27px}
+html.movil #v-hoy .hoy-side{grid-row:auto!important}
+html.movil .plan-cards,html.movil .plan-cards:has(>:nth-child(4)),html.movil .plan-cards:has(>:nth-child(5)){grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px}
+html.movil .layout2,html.movil #v-clase .layout2,html.movil .guided,html.movil .prog-grid,html.movil .q-result{grid-template-columns:minmax(0,1fr)!important}
+html.movil #v-clase .layout2>aside,html.movil .guided>*{grid-column:1!important;grid-row:auto!important;margin-left:0;padding-left:0;border-left:0;position:static}
+html.movil #v-clase .layout2>aside{margin-top:14px;padding-top:14px;border-top:1px solid var(--line2)}
+html.movil .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+html.movil .intro-words{grid-template-columns:repeat(2,minmax(0,1fr))}
+html.movil .q-opts.q-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+html.movil #v-repaso>.stats>div{grid-template-columns:1fr 70px 48px}
+
+/* Clase: pizarra arriba, conversación debajo, botones grandes a mano */
+html.movil #v-clase .class-top{flex-wrap:wrap;gap:8px}
+html.movil #v-clase .board{min-height:clamp(150px,26vh,320px)}
+html.movil #v-clase .btn,html.movil #v-repaso .btn{min-height:44px}
+html.movil .mic-chip{font-size:12px;padding:6px 10px}
+
+/* Teclado árabe y cajas a todo el ancho */
+html.movil .kbd{width:100%}
+html.movil .kbd .k{min-width:0;flex:1 1 0;padding-inline:0}
+html.movil textarea,html.movil input[type=text]{font-size:16px;max-width:100%}
+html.movil table{display:block;max-width:100%;overflow-x:auto}
+html.movil img,html.movil canvas,html.movil svg{max-width:100%}
+html.movil .toast{bottom:calc(var(--tabbar-h) + 12px)}
+html.movil .report-box{inset:auto 8px calc(var(--tabbar-h) + 8px) 8px;width:auto;max-width:none}
+
+/* Pantalla de «vincula el móvil» */
+.pair-screen{max-width:420px;margin:0 auto;padding:60px 24px;line-height:1.5}
+.pair-screen h1{font-size:28px}
+.pair-screen code{font:13px var(--mono)}
+html.movil #v-clase .class-top h2{flex:1 0 100%;white-space:normal}
+html.movil #v-repaso>.stats{order:9}
+html.movil #v-repaso>header{order:-1}

@@ -1,0 +1,94 @@
+// Arranque de la app en el móvil: el mismo código que el PC (js/), con lo que el PC hace con programas propios
+// (voz, micrófono, Claude, disco) resuelto con lo que ofrece Chrome y la nube.
+import { caps, sensor, tts } from "./js/sys.js";
+import { sampMovil, nube, sincronizar } from "./js/nube.js";
+
+globalThis.__CA_MOVIL__ = true; caps.movil = true; caps.samp = sampMovil;
+document.documentElement.classList.add("movil");
+
+// Vinculación: el QR del PC trae la nube y las claves de Gemini en el fragmento (#), que no sale del móvil.
+const pair = location.hash.match(/^#vincular=([A-Za-z0-9_-]+)/);
+if (pair) {
+  try {
+    const raw = atob(pair[1].replace(/-/g, "+").replace(/_/g, "/")), data = JSON.parse(new TextDecoder().decode(Uint8Array.from(raw, c => c.charCodeAt(0))));
+    if (data.url && data.space && data.token) {
+      const old = JSON.parse(localStorage.getItem("ca:nube:cfg") || "null");
+      if (old && old.space !== data.space) for (const k of Object.keys(localStorage)) if (k.startsWith("ca:")) localStorage.removeItem(k);
+      localStorage.setItem("ca:nube:cfg", JSON.stringify({ url: data.url, space: data.space, token: data.token }));
+    }
+    if (Array.isArray(data.keys)) localStorage.setItem("ca:movil:gemini", JSON.stringify(data.keys.filter(Boolean).slice(0, 3)));
+  } catch (e) { console.warn("Vinculación", e); }
+  history.replaceState(null, "", location.pathname);
+}
+
+// Voz: la del sistema (Google) en árabe y en español. Misma interfaz que el servidor de voz del PC.
+const voices = () => speechSynthesis.getVoices();
+const pickVoice = lang => voices().find(v => v.lang?.toLowerCase().startsWith(lang === "ar" ? "ar" : "es-es")) || voices().find(v => v.lang?.toLowerCase().startsWith(lang === "ar" ? "ar" : "es"));
+let sayChain = 0;
+const phoneTts = {
+  start() { tts.ready = true; }, stop() { speechSynthesis.cancel(); },
+  say(lines, opts = {}) {
+    const run = ++sayChain;
+    return new Promise(resolve => {
+      const queue = [...(lines || [])];
+      const next = () => {
+        if (run !== sayChain) { tts.speaking = false; return resolve({ stopped: true }); }
+        const x = queue.shift(); if (!x) { tts.speaking = false; tts.lastEnd = performance.now(); return resolve({ stopped: false }); }
+        const u = new SpeechSynthesisUtterance(x.text); u.lang = x.lang === "ar" ? "ar-SA" : "es-ES"; const v = pickVoice(x.lang); if (v) u.voice = v;
+        u.rate = Math.max(0.5, Math.min(1.5, x.speed || opts.speed || 1)); tts.speaking = true; u.onend = next; u.onerror = next; speechSynthesis.speak(u);
+      };
+      next();
+    });
+  },
+  cut() { sayChain++; speechSynthesis.cancel(); tts.speaking = false; }, pause() { speechSynthesis.pause(); }, resume() { speechSynthesis.resume(); },
+  play() {}, drop() {}, prefetch() {}
+};
+window.__MOCK__ = { ...(window.__MOCK__ || {}), tts: phoneTts };
+tts.ready = true;
+
+// Micrófono: por defecto el del móvil (el de unos cascos Bluetooth los pasa a modo llamada y suenan a teléfono).
+export const micPref = () => localStorage.getItem("ca:movil:mic") === "cascos" ? "cascos" : "portatil";
+Object.defineProperty(sensor, "btPref", { get: micPref, set() {}, configurable: true });
+sensor.mic = "movil";
+
+// Sin vincular no hay datos: se explica cómo hacerlo.
+if (!localStorage.getItem("ca:nube:cfg")) {
+  document.body.innerHTML = `<main class="pair-screen"><canvas width="0" height="0"></canvas><h1>Clases de árabe</h1><p>Para usar la app en el móvil, vincúlala con la del ordenador.</p><ol><li>En el PC, pide a Claude «vincula el móvil» (ejecuta <code>tools\\vincular.py</code>).</li><li>Escanea con la cámara el código que aparece.</li></ol></main>`;
+  throw new Error("Sin vincular");
+}
+
+// Estado de la sincronización, abajo en la barra.
+function syncBadge() {
+  const foot = document.querySelector(".rail-foot"); if (!foot) return setTimeout(syncBadge, 500);
+  const b = document.createElement("small"); b.id = "sync-state"; foot.prepend(b);
+  const paint = () => { b.textContent = !nube.last && !nube.error ? "Sincronizando…" : nube.ok ? "Sincronizado" : "Sin conexión · se guarda en el móvil"; b.className = nube.ok ? "ok" : nube.error ? "off" : ""; };
+  paint(); setInterval(paint, 2000);
+}
+
+// Pantalla encendida mientras dura la clase; al cambiar de día con la app abierta, se recarga.
+let wake = null; const day = new Date().toDateString();
+async function keepAwake() {
+  const { liveActive } = await import("./js/live.js");
+  setInterval(async () => {
+    const on = liveActive() && document.visibilityState === "visible";
+    if (on && !wake) { try { wake = await navigator.wakeLock.request("screen"); wake.addEventListener("release", () => { wake = null; }); } catch {} }
+    else if (!on && wake) { try { await wake.release(); } catch {} wake = null; }
+  }, 1500);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && new Date().toDateString() !== day && !liveActive()) location.reload(); });
+}
+
+// Selector de micrófono en la clase.
+function micChip() {
+  const top = document.querySelector("#v-clase .class-top"); if (!top || top.querySelector(".mic-chip")) return;
+  const b = document.createElement("button"); b.type = "button"; b.className = "btn mic-chip";
+  const paint = () => { b.textContent = micPref() === "cascos" ? "Micro: cascos" : "Micro: móvil"; b.title = "Con cascos Bluetooth, su micrófono baja la calidad del sonido (modo llamada)."; };
+  b.addEventListener("click", () => { localStorage.setItem("ca:movil:mic", micPref() === "cascos" ? "movil" : "cascos"); paint(); }); paint(); top.append(b);
+}
+
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+addEventListener("pagehide", () => { void sincronizar({ pull: false }); });
+await import("./js/main.js");
+/* La franja de racha y «Reportar» va arriba; dentro de la barra fija de abajo no podría. */
+{ const foot = document.querySelector(".rail .rail-foot"); if (foot) document.body.append(foot); }
+syncBadge(); void keepAwake();
+new MutationObserver(micChip).observe(document.body, { childList: true, subtree: true });

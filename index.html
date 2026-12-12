@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Clases de árabe SLP</title>
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="movil.css">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icono.png">
+  <link rel="apple-touch-icon" href="icono.png">
+  <meta name="theme-color" content="#0e0f0e">
+  <meta name="mobile-web-app-capable" content="yes">
+  <script type="module" src="movil.js"></script>
+</head>
+<body>
+  <aside class="rail"><div class="brand"><canvas id="brand-icon" width="36" height="36"></canvas><span><b>Clases de árabe</b><small>SLP · STANAG 6001</small></span></div>
+    <nav aria-label="Secciones">
+      <button class="tab" data-view="hoy" aria-selected="true"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10H3zM9 20v-7h6v7"/></svg>Hoy</button>
+      <button class="tab" data-view="clase" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M4 5h16v12H8l-4 4zM8 9h8M8 13h5"/></svg>Clase</button>
+      <button class="tab" data-view="repaso" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5M5 9a7 7 0 0 1 12-2l3 5M4 12l3 5a7 7 0 0 0 12-2"/></svg>Repaso</button>
+      <button class="tab" data-view="destrezas" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M4 19V5m0 14h16M8 15l3-4 3 2 5-7"/></svg>Destrezas</button>
+      <button class="tab" data-view="simulacro" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M5 3h14v18H5zM8 7h8M8 11h8M8 15h5"/></svg>Simulacro</button>
+      <button class="tab" data-view="progreso" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M4 19V5m0 14h16M8 15v-4m4 4V7m4 8v-6"/></svg>Progreso</button>
+      <button class="tab" data-view="sistema" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM19 13a7 7 0 0 0 0-2l2-1.5-2-3.5-2.4 1a8 8 0 0 0-1.7-1L14.5 3h-5L9 6a8 8 0 0 0-1.7 1L5 6 3 9.5 5 11a7 7 0 0 0 0 2l-2 1.5L5 18l2.3-1a8 8 0 0 0 1.7 1l.5 3h5l.5-3a8 8 0 0 0 1.7-1l2.3 1 2-3.5z"/></svg>Sistema</button>
+    </nav><div class="rail-foot"><span id="rail-streak">Racha · 0 días</span><button class="btn" id="report-btn">Reportar un fallo</button></div>
+  </aside>
+  <main class="main">
+    <div id="browser-banner" class="banner" hidden>Esta versión funciona plenamente en la app de escritorio instalada. Puedes probar el modo escrito en el navegador. <button class="btn" id="install-app">Instalar app</button></div>
+    <section class="view active" id="v-hoy"></section><section class="view" id="v-clase"></section><section class="view" id="v-repaso"></section><section class="view" id="v-destrezas"></section><section class="view" id="v-simulacro"></section><section class="view" id="v-progreso"></section><section class="view" id="v-sistema"></section>
+  </main><div id="toast" class="toast" hidden role="status"></div>
+</body></html>

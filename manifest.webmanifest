@@ -1,0 +1,19 @@
+{
+  "name": "Clases de árabe SLP",
+  "short_name": "Árabe",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0e0f0e",
+  "theme_color": "#0e0f0e",
+  "icons": [
+    {
+      "src": "icono.png",
+      "sizes": "256x256",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
