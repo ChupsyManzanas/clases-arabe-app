@@ -13,7 +13,7 @@ export async function connectLocal() {
   try { const r = await Promise.race([fetch("/api/ping"), new Promise((_, reject) => setTimeout(() => reject(Error("timeout")), 1500))]); ping = await r.json(); } catch { return null; }
   if (ping.app !== "clases-arabe" || !token) return null;
   const api = async (path, body = {}) => { const r = await fetch(path, { method: "POST", keepalive: path === "/api/proc/write", headers: { "Content-Type": "application/json", "X-Token": token }, body: JSON.stringify(body) }); const j = await r.json(); if (!r.ok) throw Error(j.error || `HTTP ${r.status}`); return j; };
-  events = new EventSource(`/api/events?t=${encodeURIComponent(token)}`);
+  events = new EventSource(`/api/events?t=${encodeURIComponent(token)}${new URLSearchParams(location.search).get("fondo") === "1" ? "&fondo=1" : ""}`);
   events.onopen = () => connListeners.forEach(f => f(true)); events.onerror = () => connListeners.forEach(f => f(false));
   onEvent("claude", x => { lastClaude[x.tier] = x; });
   const processes = new Map();

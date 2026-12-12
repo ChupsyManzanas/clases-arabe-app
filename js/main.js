@@ -30,7 +30,9 @@ const ACT = { last: Date.now(), total: 0 }; const bump = () => { ACT.last = Date
 setInterval(() => { if (Date.now() - ACT.last < 60000 && !document.hidden) ACT.total += 1000; }, 1000);
 const activeClock = () => ACT.total; globalThis.caActiveClock = activeClock;
 const activeMinutes = since => Math.max(1, Math.ceil((activeClock() - since) / 60000));
-function loadDay() { try { const d = JSON.parse(localStorage.getItem(DAY_KEY) || "null"); return d && d.date === today() ? d : null; } catch { return null; } }
+/* En el móvil el plan solo tiene lo que se hace en el móvil (repaso y clase); destrezas y simulacro, en el PC. */
+const onPhone = b => !caps.movil || (b.block !== "simulacro" && !(b.block === "destreza" && b.kind !== "eo"));
+function loadDay() { try { const d = JSON.parse(localStorage.getItem(DAY_KEY) || "null"); if (d && caps.movil && !d.started && !(d.hechos || []).length && !(d.plan || []).every(onPhone)) return null; return d && d.date === today() ? d : null; } catch { return null; } }
 function saveDay() { localStorage.setItem(DAY_KEY, JSON.stringify({ date: today(), plan: activePlan, hechos: planDone, index: session.index, results: session.results, started: session.started, done: session.done, base: basePlan })); }
 function planBlocks() { return activePlan.filter(b => b.block !== "cierre"); }
 function nextPending(from) { const n = planBlocks().length; let i = from + 1; while (i < n && planDone.includes(i)) i++; return i; }
@@ -42,7 +44,7 @@ function restoreDay() {
 }
 // La destreza sigue a la última que se hizo de verdad: lo adelantado en una ronda extra cuenta para el día siguiente.
 function nextSkill() { const last = localStorage.getItem("ca:ultimaDestreza"); return last ? SKILLS[(SKILLS.indexOf(last) + 1) % SKILLS.length] : null; }
-function freshPlan() { const k = nextSkill(); return todayPlan(progreso, srs.cards, Date.now(), errores?.items).map(b => b.block === "destreza" && k ? { ...b, kind: k } : b); }
+function freshPlan() { const k = nextSkill(); return todayPlan(progreso, srs.cards, Date.now(), errores?.items).map(b => b.block === "destreza" && k ? { ...b, kind: k } : b).filter(onPhone); }
 function markPlanBlock(kind, r) { if (session.active || !r?.n) return; const i = planBlocks().findIndex(b => b.block === kind); if (i < 0 || planDone.includes(i)) return; planDone.push(i); saveDay(); renderHoy(); }
 const views = ["hoy", "clase", "repaso", "destrezas", "simulacro", "progreso", "sistema"];
 
@@ -181,8 +183,8 @@ function launchPlanBlock() {
 function moreToday() {
   const prevKind = planBlocks().find(b => b.block === "destreza")?.kind, next = nextSkill() || SKILLS[(SKILLS.indexOf(prevKind) + 1) % SKILLS.length];
   basePlan ||= { plan: activePlan.slice(), hechos: planDone.slice() };
-  const plan = todayPlan(progreso, srs.cards, Date.now(), errores?.items).filter(b => b.block !== "simulacro" && b.block !== "cierre").map(b => b.block === "destreza" ? { ...b, kind: next } : b);
-  if (!plan.some(b => b.block === "destreza")) plan.push({ block: "destreza", min: 10, kind: next });
+  const plan = todayPlan(progreso, srs.cards, Date.now(), errores?.items).filter(b => b.block !== "simulacro" && b.block !== "cierre").map(b => b.block === "destreza" ? { ...b, kind: next } : b).filter(onPhone);
+  if (!plan.some(b => b.block === "destreza") && !caps.movil) plan.push({ block: "destreza", min: 10, kind: next });
   activePlan = [...plan, { block: "cierre", min: 1 }]; planDone = []; session = { active: true, index: 0, results: [], done: false, started: true, ronda: (session.ronda || 1) + 1 };
   saveDay(); renderSessionBar(); renderHoy(); launchPlanBlock();
 }
@@ -368,7 +370,7 @@ function fieldRange(label, name, min, max, step, value) { const l = el("label", 
 function applyTheme() { document.documentElement.dataset.theme = "dark"; }
 
 async function boot() {
-  await initCaps(); await recoverPending(); try { await arrancarNube({ busyNow: () => classStarted || liveActive() }); } catch (e) { console.warn("Nube", e); } await loadCurriculum();
+  await initCaps(); caps.fondo = !caps.movil && new URLSearchParams(location.search).get("fondo") === "1"; /* página invisible del servidor: sin voz ni micrófono */ await recoverPending(); try { await arrancarNube({ busyNow: () => classStarted || liveActive() }); } catch (e) { console.warn("Nube", e); } await loadCurriculum();
   const defaults = { inicio: today(), fase: 0, unidad: path()[0], unidades: {}, simulacros: [], minutos: {} };
   progreso = { ...defaults, ...(await load("progreso", defaults)) }; fixMinutes(); if (!path().includes(progreso.unidad)) { progreso.unidad = path()[0]; save("progreso", progreso); } // A1.1–A1.2 se repasan en los bloques de refresco
   srs = await load("srs", { cards: [] }); srs.cards ||= []; errores = await load("errores", { items: [] }); errores.items ||= [];
@@ -381,7 +383,7 @@ async function boot() {
   if (caps.local) { const status = el("small", "Preparando profesor…"), audioStatus = el("small", "Preparando voz…"), micStatus = el("small", "Preparando micrófono…"); $(".rail-foot").prepend(micStatus, audioStatus, status); onLocalEvent("claude", x => { if (x.tier === "quick") status.textContent = x.warm ? "Profesor listo" : "Preparando profesor…"; }); setInterval(() => { audioStatus.textContent = tts.ready ? (tts.salida ? `Voz · ${tts.salida}` : "Voz lista") : "Preparando voz…"; audioStatus.title = tts.salida ? `La voz sale por: ${tts.salida}` : ""; micStatus.textContent = sensor.ready ? (sensor.engine === "edge" ? "Micrófono listo (Edge)" : sensor.micBt ? "Micro de los cascos: voz peor" : sensor.mic ? `Micro · ${sensor.mic.replace(/\s*\(.*$/, "")}` : "Micrófono listo") : "Preparando micrófono…"; micStatus.title = sensor.micBt ? "Solo hay el micrófono de los auriculares Bluetooth: al usarlo pasan a modo manos libres y la voz suena como un teléfono. Con un micrófono del PC, webcam o USB se oye mejor." : sensor.mic ? `Micrófono en uso: ${sensor.mic}` : ""; }, 1000); }
   sensor.btPref = ajustes.micBt || "cascos";
   sensor.on("stt_empty", () => toast("Edge no devuelve texto al hablar: paso al reconocimiento de este PC. Espera unos segundos y repite."));
-  if (caps.desk) { void (async () => { try { await tts.start(); } catch (e) { toast("No se pudo iniciar la voz"); } try { await sensor.start("auto"); } catch (e) { toast("No se pudo iniciar el micrófono"); } try { await prepareUnit(progreso.unidad); const ids = path(), at = ids.indexOf(progreso.unidad), ahead = nube.cfg ? 5 : 1; for (const next of ids.slice(at + 1, at + 1 + ahead)) await prepareUnit(next); if (nube.cfg) void sincronizar({ pull: false }); } catch (e) { console.warn("Preparación anticipada", e); } })(); }
+  if (caps.desk) { void (async () => { if (!caps.fondo) { try { await tts.start(); } catch (e) { toast("No se pudo iniciar la voz"); } try { await sensor.start("auto"); } catch (e) { toast("No se pudo iniciar el micrófono"); } } try { await prepareUnit(progreso.unidad); const ids = path(), at = ids.indexOf(progreso.unidad), ahead = nube.cfg ? 5 : 1; for (const next of ids.slice(at + 1, at + 1 + ahead)) await prepareUnit(next); if (nube.cfg) void sincronizar({ pull: false }); } catch (e) { console.warn("Preparación anticipada", e); } })(); }
   const hashView = location.hash.slice(1); switchView(views.includes(hashView) ? hashView : session.started ? "hoy" : (localStorage.getItem("ca:lastTab") || "hoy"));   // con la sesión a medias se abre en Hoy, donde está «Continuar sesión»
   if (hashView === "sistema") setTimeout(() => document.getElementById("gemini")?.scrollIntoView({ block: "start" }), 300);
 }

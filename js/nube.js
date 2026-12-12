@@ -127,14 +127,14 @@ export async function arrancarNube({ busyNow = () => false, every = 30000 } = {}
   nube.cfg = await readConfig(); if (!nube.cfg) return [];
   const first = await Promise.race([sincronizar(), new Promise(r => setTimeout(() => r(null), caps.movil ? 10000 : 6000))]);
   clearInterval(timer);
-  const tick = async () => { if (document.visibilityState !== "visible" && !caps.movil) return; const quiet = !busyNow(); const got = await sincronizar({ pull: quiet }); if (got.length && quiet) location.reload(); };
+  const tick = async () => { if (document.visibilityState !== "visible" && !caps.movil && !caps.fondo) return; const quiet = !busyNow(); const got = await sincronizar({ pull: quiet }); if (got.length && quiet) location.reload(); };
   timer = setInterval(tick, every);
   if (caps.movil) document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") void tick(); else void sincronizar({ pull: false }); });
   if (caps.local) void relayClaude();
   return first || [];
 }
 
-// En el PC: atiende las preguntas que el móvil le hace a Claude mientras la app está abierta.
+// En el PC: atiende las preguntas que el móvil le hace a Claude (con la ventana abierta o, sin ella, desde la página en segundo plano).
 async function relayClaude() {
   while (nube.cfg && caps.samp) {
     try {
@@ -158,10 +158,10 @@ export async function sampMovil(prompt, opts = {}) {
   /* A la profesora no se le hace esperar: si el PC no contesta en 45 s (p. ej. se acaba de cerrar), contesta Gemini. */
   const ctl = new AbortController(), timer = opts.profesora ? setTimeout(() => ctl.abort(), 45000) : null; opts.signal?.addEventListener("abort", () => ctl.abort());
   try { r = await api("/ia", { method: "POST", body: JSON.stringify({ prompt, json: !!opts.json, tier: opts.modelTier || "default" }), signal: ctl.signal }); }
-  catch (e) { if (opts.signal?.aborted) throw e; if (opts.profesora && (e.status === 503 || e.message === "pc" || !e.status)) return geminiProfesora(prompt, opts); throw Error(e.status === 503 || e.message === "pc" ? "Esto necesita el PC encendido con la app abierta" : `Sin conexión (${e.message})`); }
+  catch (e) { if (opts.signal?.aborted) throw e; if (opts.profesora && (e.status === 503 || e.message === "pc" || !e.status)) return geminiProfesora(prompt, opts); throw Error(e.status === 503 || e.message === "pc" ? "Esto necesita el PC encendido" : `Sin conexión (${e.message})`); }
   finally { clearTimeout(timer); }
   if (r.error === "pc" && opts.profesora) return geminiProfesora(prompt, opts);
-  if (r.error) throw Error(r.error === "pc" ? "El PC no ha contestado: ábrelo y vuelve a probar" : r.error);
+  if (r.error) throw Error(r.error === "pc" ? "El PC no ha contestado: comprueba que está encendido y vuelve a probar" : r.error);
   opts.onText?.({ text: r.text });
   return opts.json ? JSON.parse(String(r.text).replace(/^```(?:json)?\s*|\s*```$/g, "")) : { text: r.text };
 }
