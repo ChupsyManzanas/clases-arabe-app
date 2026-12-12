@@ -6,7 +6,22 @@ import { sampMovil, nube, sincronizar } from "./js/nube.js";
 globalThis.__CA_MOVIL__ = true; caps.movil = true; caps.samp = sampMovil;
 document.documentElement.classList.add("movil");
 
-// Vinculación: el QR del PC trae la nube y las claves de Gemini en el fragmento (#), que no sale del móvil.
+// Vinculación por enlace de un solo uso (#c=<espacio>.<código>): el móvil canjea el código en la nube por su token y las claves.
+const NUBE = "https://clases-arabe-sync.casa-toscana.workers.dev";
+const once = location.hash.match(/^#c=([A-Za-z0-9_-]{32,64})\.([A-Za-z0-9_-]{16,64})$/);
+if (once) {
+  history.replaceState(null, "", location.pathname);
+  try {
+    const res = await fetch(`${NUBE}/e/${once[1]}/canjear`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ codigo: once[2] }) });
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok) throw Error(j.error === "caducado" ? "El enlace ha caducado" : "El enlace ya se usó o no es válido");
+    const old = JSON.parse(localStorage.getItem("ca:nube:cfg") || "null");
+    if (old && old.space !== once[1]) for (const k of Object.keys(localStorage)) if (k.startsWith("ca:")) localStorage.removeItem(k);
+    localStorage.setItem("ca:nube:cfg", JSON.stringify({ url: NUBE, space: once[1], token: j.token }));
+    localStorage.setItem("ca:movil:gemini", JSON.stringify((j.keys || []).filter(Boolean).slice(0, 3)));
+  } catch (e) { if (!localStorage.getItem("ca:nube:cfg")) { document.body.innerHTML = `<main class="pair-screen"><h1>Clases de árabe</h1><p>${e.message}. Pide en el PC un enlace nuevo («vincula el móvil»).</p></main>`; throw e; } }
+}
+// Vinculación antigua: el QR del PC trae la nube y las claves de Gemini en el fragmento (#), que no sale del móvil.
 const pair = location.hash.match(/^#vincular=([A-Za-z0-9_-]+)/);
 if (pair) {
   try {
@@ -53,7 +68,7 @@ sensor.mic = "movil";
 
 // Sin vincular no hay datos: se explica cómo hacerlo.
 if (!localStorage.getItem("ca:nube:cfg")) {
-  document.body.innerHTML = `<main class="pair-screen"><canvas width="0" height="0"></canvas><h1>Clases de árabe</h1><p>Para usar la app en el móvil, vincúlala con la del ordenador.</p><ol><li>En el PC, pide a Claude «vincula el móvil» (ejecuta <code>tools\\vincular.py</code>).</li><li>Escanea con la cámara el código que aparece.</li></ol></main>`;
+  document.body.innerHTML = `<main class="pair-screen"><canvas width="0" height="0"></canvas><h1>Clases de árabe</h1><p>Para usar la app en el móvil, vincúlala con la del ordenador.</p><ol><li>En el PC, pide a Claude «vincula el móvil».</li><li>Abre en este móvil el enlace que te da (sirve una sola vez).</li></ol></main>`;
   throw new Error("Sin vincular");
 }
 
