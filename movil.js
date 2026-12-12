@@ -109,4 +109,53 @@ await import("./js/main.js");
 /* La franja de racha y «Reportar» va arriba; dentro de la barra fija de abajo no podría. */
 { const foot = document.querySelector(".rail .rail-foot"); if (foot) document.body.append(foot); }
 syncBadge(); void keepAwake();
-new MutationObserver(micChip).observe(document.body, { childList: true, subtree: true });
+
+/* Barra inferior con 5 destinos (pauta de Android: 3 a 5): Hoy, Clase, Repaso, Destrezas y «Más»,
+   que abre una hoja con Simulacro, Progreso y Sistema. Las pestañas ocultas siguen ahí y se pulsan por código. */
+const MAS = ["simulacro", "progreso", "sistema"];
+function moreTab() {
+  const nav = document.querySelector(".rail nav"); if (!nav || nav.querySelector(".tab-more")) return;
+  const icon = '<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>';
+  const more = document.createElement("button"); more.type = "button"; more.className = "tab tab-more"; more.innerHTML = icon + "<span>Más</span>"; nav.append(more);
+  const sheet = document.createElement("div"); sheet.className = "more-sheet"; sheet.hidden = true;
+  sheet.innerHTML = '<div class="more-scrim"></div><div class="more-panel" role="menu"><i class="more-handle"></i>' +
+    MAS.map(v => { const t = nav.querySelector(`[data-view="${v}"]`); return t ? `<button type="button" class="more-item" data-go="${v}">${t.querySelector("svg")?.outerHTML || ""}<span>${t.textContent.trim()}</span></button>` : ""; }).join("") +
+    '<button type="button" class="more-item" data-go="reportar"><svg viewBox="0 0 24 24"><path d="M5 21V4h11l-1.5 4L16 12H5"/></svg><span>Reportar un fallo</span></button></div>';
+  document.body.append(sheet);
+  const close = () => { sheet.hidden = true; more.setAttribute("aria-expanded", "false"); };
+  more.addEventListener("click", () => { sheet.hidden = !sheet.hidden; more.setAttribute("aria-expanded", String(!sheet.hidden)); });
+  sheet.querySelector(".more-scrim").addEventListener("click", close);
+  sheet.addEventListener("click", e => { const go = e.target.closest("[data-go]")?.dataset.go; if (!go) return; close();
+    if (go === "reportar") document.getElementById("report-btn")?.click(); else nav.querySelector(`[data-view="${go}"]`)?.click(); });
+  const paint = () => { const cur = nav.querySelector(".tab[aria-selected=true]")?.dataset.view; const v = String(MAS.includes(cur)); if (more.getAttribute("aria-selected") !== v) more.setAttribute("aria-selected", v); };
+  new MutationObserver(paint).observe(nav, { attributes: true, subtree: true, attributeFilter: ["aria-selected"] }); paint();
+}
+
+/* Las pistas de teclado del PC («(Intro)», «(Espacio)», «(Esc)») no sirven en una pantalla táctil. */
+function noKeyHints(root) {
+  for (const b of root.querySelectorAll?.("button") || []) for (const n of b.childNodes)
+    if (n.nodeType === 3 && /\s*\((Intro|Espacio|Esc|Enter|Space)\)/.test(n.textContent)) n.textContent = n.textContent.replace(/\s*\((Intro|Espacio|Esc|Enter|Space)\)/g, "");
+}
+
+/* Progreso: cada fase es una tarjeta plegable; abierta solo la fase en curso. */
+function foldPhases() {
+  for (const card of document.querySelectorAll("#v-progreso > article.card")) {
+    if (card.dataset.fold) continue; const h = card.querySelector(":scope > h2"); if (!h || !card.querySelector(".list")) continue;
+    card.dataset.fold = "1"; card.classList.add("fold");
+    const n = card.querySelectorAll(".list-row").length, hechas = card.querySelectorAll(".list-row.status-done").length;
+    h.insertAdjacentHTML("beforeend", `<small class="fold-count">${hechas}/${n}</small>`); h.setAttribute("role", "button"); h.tabIndex = 0;
+    if (!card.querySelector(".status-current")) card.classList.add("closed");
+    h.addEventListener("click", () => card.classList.toggle("closed"));
+  }
+}
+
+/* Con el teclado del sistema abierto se esconde la barra inferior (deja sitio a lo que se escribe).
+   Se detecta por el alto de la pantalla, no por el foco: así nada se mueve bajo el dedo al pulsar un botón. */
+{ let full = innerHeight; const kb = () => { if (innerHeight > full) full = innerHeight;
+    document.documentElement.classList.toggle("kbd-open", innerHeight < full - 150 && /INPUT|TEXTAREA/.test(document.activeElement?.tagName || "")); };
+  addEventListener("resize", kb); addEventListener("orientationchange", () => { full = 0; setTimeout(kb, 300); }); }
+/* «Enviar» y el teclado árabe no le quitan el foco a la casilla: el teclado sigue abierto para el siguiente mensaje. */
+document.addEventListener("pointerdown", e => { if (e.target.closest("#v-clase .entry button, .kbd .k") && document.activeElement?.matches("#v-clase .entry input")) e.preventDefault(); }, true);
+
+new MutationObserver(() => { micChip(); moreTab(); noKeyHints(document.querySelector("main") || document.body); foldPhases(); }).observe(document.body, { childList: true, subtree: true });
+moreTab(); noKeyHints(document.body); foldPhases();

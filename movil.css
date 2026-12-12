@@ -62,3 +62,107 @@ html.movil #v-repaso>header{order:-1}
 #pair-form { display: flex; gap: 8px; margin-top: 16px; }
 #pair-link { flex: 1; min-width: 0; padding: 12px; border-radius: 10px; border: 1px solid #2c3a30; background: #1a1d1b; color: inherit; font: inherit; }
 #pair-form button { padding: 12px 16px; border-radius: 10px; border: 0; background: #1b5e3b; color: #fff; font: inherit; font-weight: 600; }
+
+/* ===== Adaptación táctil (pautas de Android/Material 3 y Apple):
+   objetivos de al menos 48 px, 8 px entre ellos, texto mínimo 12 px y 16 px en casillas,
+   barra inferior de 3-5 destinos y acciones principales abajo, al alcance del pulgar. ===== */
+html.movil{--top-h:calc(52px + env(safe-area-inset-top));--tabbar-h:calc(72px + env(safe-area-inset-bottom))}
+html.movil .main{padding:calc(var(--top-h) + 14px) 16px calc(var(--tabbar-h) + 20px)}
+
+/* Barra inferior: 5 destinos, icono 24 px con píldora de selección y etiqueta de 12 px */
+html.movil .rail{height:var(--tabbar-h);background:var(--bg2)}
+html.movil .rail nav{overflow:visible}
+html.movil .tab{flex:1 1 0;min-width:0;height:72px;gap:4px;font-size:12px;letter-spacing:0;text-transform:none;font-weight:500;box-shadow:none!important;background:transparent!important;border-radius:0}
+html.movil .tab[data-view=simulacro],html.movil .tab[data-view=progreso],html.movil .tab[data-view=sistema]{display:none}
+html.movil .tab svg{width:24px;height:24px;box-sizing:content-box;padding:4px 18px;border-radius:16px;transition:background .15s}
+html.movil .tab[aria-selected=true] svg{background:color-mix(in srgb,var(--g3,#2e7d55) 30%,transparent)}
+html.movil .tab[aria-selected=true]{color:var(--ink);font-weight:700}
+html.movil .tab span,html.movil .tab{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.movil.kbd-open .rail{display:none}
+html.movil.kbd-open{--tabbar-h:0px}
+
+/* Hoja «Más» */
+.more-sheet[hidden]{display:none}
+.more-sheet{position:fixed;inset:0;z-index:70}
+.more-scrim{position:absolute;inset:0;background:#0008}
+.more-panel{position:absolute;left:0;right:0;bottom:0;padding:8px 12px calc(16px + env(safe-area-inset-bottom));background:var(--bg2);border-top:1px solid var(--line2);border-radius:24px 24px 0 0;display:grid;gap:4px;animation:sheet-up .18s ease-out}
+.more-handle{justify-self:center;width:36px;height:4px;border-radius:2px;background:var(--line2);margin:4px 0 10px}
+.more-item{display:flex;align-items:center;gap:16px;min-height:56px;padding:0 16px;border:0;border-radius:14px;background:transparent;color:var(--ink);font-size:16px;text-align:left}
+.more-item:active{background:var(--surf2)}
+.more-item svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;color:var(--mut)}
+@keyframes sheet-up{from{transform:translateY(40px);opacity:.4}}
+
+/* Franja superior: estado, racha y «Reportar» con objetivo de 40 px de alto y 48 de ancho */
+html.movil .rail-foot{height:var(--top-h);padding:env(safe-area-inset-top) 12px 0 16px;box-sizing:border-box}
+html.movil .rail-foot>small,html.movil #sync-state{font-size:12px}
+html.movil #rail-streak{font-size:12px}
+html.movil #report-btn{min-height:40px;padding:0 14px;font-size:13px;border-radius:20px}
+
+/* Botones, casillas y desplegables: 48 px de alto, 8-10 px entre ellos */
+html.movil .btn{min-height:48px;padding:0 18px;font-size:15px;border-radius:14px;display:inline-flex;align-items:center;justify-content:center;gap:8px;touch-action:manipulation}
+html.movil .btn:active{transform:scale(.98)}
+html.movil .actions,html.movil .row,html.movil .facts{gap:10px}
+html.movil input,html.movil select{min-height:48px;font-size:16px;padding:0 14px;border-radius:12px}
+html.movil textarea{font-size:16px;min-height:96px;padding:12px 14px;border-radius:12px;line-height:1.4}
+html.movil summary{min-height:48px;display:flex;align-items:center;gap:8px;cursor:pointer}
+html.movil .opt{min-height:56px;font-size:17px}
+html.movil .tile{min-height:0;padding:16px 18px}
+html.movil .pill,html.movil .fact{font-size:12.5px;padding:6px 12px}
+html.movil .stats span,html.movil .kpis span{font-size:12px}
+html.movil .muted{font-size:max(13px,1em)}
+
+/* Botón principal de cada pantalla a todo el ancho */
+html.movil #v-hoy .btn.pri,html.movil #sim-start,html.movil #v-repaso .card>.btn.pri,html.movil #v-repaso .intro~.btn.pri{width:100%;min-height:52px;font-size:16px}
+
+/* «Pregunta a la profesora» al final de la pantalla: primero lo que se practica */
+html.movil .gw-chat,html.movil .side-help,html.movil .rv-chat{order:20;position:static!important;max-height:none!important}
+html.movil .gw-ask .btn{min-width:120px}
+
+/* Repaso: sin cajas con scroll dentro de la página */
+html.movil .intro{max-height:none!important;overflow:visible}
+html.movil .intro-unit{font-size:13px;opacity:.75}
+html.movil .intro-word{min-height:56px!important;padding:10px 12px}
+
+/* Progreso: fases plegables */
+html.movil #v-progreso .fold>h2{display:flex;align-items:center;justify-content:space-between;min-height:48px;margin:-4px 0 0;cursor:pointer}
+html.movil #v-progreso .fold>h2::after{content:"";width:9px;height:9px;border:solid var(--mut);border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 6px 4px 12px;transition:transform .15s}
+html.movil #v-progreso .fold.closed>h2::after{transform:rotate(-45deg);margin-bottom:0}
+html.movil #v-progreso .fold.closed>:not(h2){display:none}
+html.movil .fold-count{margin-left:auto;font-size:13px;color:var(--mut);font-weight:500}
+
+/* Clase: ocupa la pantalla; la conversación se desplaza y los mandos quedan abajo, al alcance del pulgar */
+html.movil #v-clase .layout2>div>article.card{display:flex;flex-direction:column;gap:10px;min-height:calc(100dvh - var(--top-h) - var(--tabbar-h) - 34px);padding:14px}
+html.movil #v-clase .class-top{gap:8px;margin:0}
+html.movil #v-clase .class-top h2{font-size:17px;margin:0 0 2px;line-height:1.3}
+html.movil #v-clase .class-top .btn{min-height:44px;padding:0 14px;font-size:14px}
+html.movil #v-clase .board{min-height:0;height:clamp(120px,24dvh,260px);flex:none}
+html.movil #v-clase #class-state{align-self:flex-start}
+html.movil #v-clase .transcript{flex:1 1 120px;min-height:110px;max-height:none!important;height:auto}
+html.movil #v-clase .actions{gap:10px;margin:0}
+html.movil #v-clase .actions .btn{flex:1 1 140px;min-height:52px;font-size:16px}
+html.movil #v-clase .entry{margin:0;gap:8px}
+html.movil #v-clase .entry input{min-height:52px}
+html.movil #v-clase .entry .btn{min-height:52px;min-width:52px;padding:0 16px}
+html.movil .kbd-toggle{font-size:22px;padding:0 14px}
+html.movil .kbd .k{height:48px}
+html.movil .kbd .k small{display:none}
+
+/* Destrezas y simulacro */
+html.movil #v-destrezas .tiles{grid-template-columns:minmax(0,1fr)}
+html.movil #v-destrezas>.row .btn{min-width:64px}
+
+/* Etiquetas en mayúsculas: no por debajo de 12 px */
+html.movil .eyebrow,html.movil .card>h2:first-child,html.movil .ch-k{font-size:12px}
+
+/* Ajustes tras la revisión en el Pixel 7 */
+html.movil .plan-card{min-height:0;gap:10px;padding:14px 14px 12px}
+html.movil .plan-card .pc-art svg{width:auto;height:52px}
+html.movil .plan-card .pc-body h3{font-size:20px}
+html.movil .plan-card .pc-body p{font-size:13px}
+html.movil .plan-card .pc-foot{font-size:11px;letter-spacing:.12em;margin-top:8px}
+html.movil #report-btn{min-height:44px}
+html.movil #v-clase .board{height:clamp(100px,20dvh,240px)}
+html.movil #v-clase .transcript{flex-basis:80px;min-height:80px}
+html.movil #v-clase .actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+html.movil #v-clase .actions .btn{min-height:48px;font-size:15px;padding:0 10px}
+html.movil #v-clase .actions .btn:only-child,html.movil #v-clase .actions .btn.pri:first-child:nth-last-child(odd){grid-column:1/-1}
