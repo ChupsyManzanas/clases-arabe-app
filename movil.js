@@ -83,6 +83,31 @@ function syncBadge() {
   paint(); setInterval(paint, 2000);
 }
 
+/* Cabecera: si el PC está encendido y atiende al móvil (Claude, revisión de clases). Va donde estaba la racha,
+   que ya sale en Hoy. Se comprueba cada 20 s con la app delante, al volver a ella y al tocar el indicador. */
+function pcBadge() {
+  const streak = document.querySelector(".rail-foot #rail-streak"); if (!streak) return setTimeout(pcBadge, 500);
+  const b = document.createElement("button"); b.type = "button"; b.id = "pc-state"; b.setAttribute("aria-live", "polite");
+  b.innerHTML = '<i aria-hidden="true"></i><span>PC…</span>'; streak.before(b);
+  const show = (state, text, tip) => { b.dataset.state = state; b.lastChild.textContent = text; b.title = tip; b.setAttribute("aria-label", tip); };
+  let busy = false;
+  const check = async () => {
+    if (busy || document.visibilityState !== "visible") return; busy = true;
+    try {
+      const c = nube.cfg; if (!c) return show("off", "PC sin vincular", "Este móvil no está vinculado con el PC");
+      if (!navigator.onLine) return show("unk", "PC ?", "Sin internet: no se puede saber si el PC está encendido");
+      const r = await fetch(`${c.url}/e/${c.space}/ia/estado`, { headers: { Authorization: "Bearer " + c.token }, cache: "no-store" });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) show("unk", "PC ?", "No se ha podido comprobar el PC");
+      else if (j.pc) show("on", "PC conectado", "El PC está encendido: Claude contesta y revisa las clases del móvil");
+      else show("off", "PC apagado", "El PC está apagado: la profesora contesta con Gemini y las clases se revisan al encenderlo");
+    } catch { show("unk", "PC ?", "No se ha podido comprobar el PC"); } finally { busy = false; }
+  };
+  b.addEventListener("click", () => { b.lastChild.textContent = "PC…"; void check(); });
+  document.addEventListener("visibilitychange", () => void check()); addEventListener("online", () => void check()); addEventListener("offline", () => void check());
+  setTimeout(check, 1500); setInterval(check, 20000);
+}
+
 // Pantalla encendida mientras dura la clase; al cambiar de día con la app abierta, se recarga.
 let wake = null; const day = new Date().toDateString();
 async function keepAwake() {
@@ -108,7 +133,7 @@ addEventListener("pagehide", () => { void sincronizar({ pull: false }); });
 await import("./js/main.js");
 /* La franja de racha y «Reportar» va arriba; dentro de la barra fija de abajo no podría. */
 { const foot = document.querySelector(".rail .rail-foot"); if (foot) document.body.append(foot); }
-syncBadge(); void keepAwake();
+syncBadge(); pcBadge(); void keepAwake();
 
 /* En el móvil solo están Hoy, Clase, Repaso y Sistema: el resto se usa en el PC. */
 /* Las pistas de teclado del PC («(Intro)», «(Espacio)», «(Esc)») no sirven en una pantalla táctil. */

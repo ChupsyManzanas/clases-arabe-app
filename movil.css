@@ -154,3 +154,11 @@ html.movil #v-clase .actions{display:grid;grid-template-columns:repeat(2,minmax(
 html.movil #v-clase .actions .btn{min-height:48px;font-size:15px;padding:0 10px}
 html.movil #v-clase .actions .btn:only-child,html.movil #v-clase .actions .btn.pri:first-child:nth-last-child(odd){grid-column:1/-1}
 html.movil #v-sistema .card[hidden]{display:none}
+
+/* Indicador del PC en la cabecera */
+html.movil #pc-state{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 12px;border:0;border-radius:22px;background:transparent;color:var(--mut);font:inherit;font-size:12px;white-space:nowrap}
+html.movil #pc-state i{width:8px;height:8px;border-radius:50%;background:currentColor;flex:none}
+html.movil #pc-state[data-state=on]{color:var(--gtext)}
+html.movil #pc-state[data-state=off]{color:var(--warn,#d9a441)}
+html.movil #pc-state:active{background:var(--surf2)}
+html.movil #rail-streak{display:none}
