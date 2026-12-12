@@ -58,3 +58,7 @@ html.movil .report-box{inset:auto 8px calc(var(--tabbar-h) + 8px) 8px;width:auto
 html.movil #v-clase .class-top h2{flex:1 0 100%;white-space:normal}
 html.movil #v-repaso>.stats{order:9}
 html.movil #v-repaso>header{order:-1}
+
+#pair-form { display: flex; gap: 8px; margin-top: 16px; }
+#pair-link { flex: 1; min-width: 0; padding: 12px; border-radius: 10px; border: 1px solid #2c3a30; background: #1a1d1b; color: inherit; font: inherit; }
+#pair-form button { padding: 12px 16px; border-radius: 10px; border: 0; background: #1b5e3b; color: #fff; font: inherit; font-weight: 600; }

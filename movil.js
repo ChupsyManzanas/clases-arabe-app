@@ -8,6 +8,8 @@ document.documentElement.classList.add("movil");
 
 // Vinculación por enlace de un solo uso (#c=<espacio>.<código>): el móvil canjea el código en la nube por su token y las claves.
 const NUBE = "https://clases-arabe-sync.casa-toscana.workers.dev";
+// Un enlace abierto con la app ya abierta solo cambia el #: sin recargar no se leería.
+addEventListener("hashchange", () => { if (/^#(c|vincular)=/.test(location.hash)) location.reload(); });
 const once = location.hash.match(/^#c=([A-Za-z0-9_-]{32,64})\.([A-Za-z0-9_-]{16,64})$/);
 if (once) {
   history.replaceState(null, "", location.pathname);
@@ -68,7 +70,8 @@ sensor.mic = "movil";
 
 // Sin vincular no hay datos: se explica cómo hacerlo.
 if (!localStorage.getItem("ca:nube:cfg")) {
-  document.body.innerHTML = `<main class="pair-screen"><canvas width="0" height="0"></canvas><h1>Clases de árabe</h1><p>Para usar la app en el móvil, vincúlala con la del ordenador.</p><ol><li>En el PC, pide a Claude «vincula el móvil».</li><li>Abre en este móvil el enlace que te da (sirve una sola vez).</li></ol></main>`;
+  document.body.innerHTML = `<main class="pair-screen"><canvas width="0" height="0"></canvas><h1>Clases de árabe</h1><p>Para usar la app en el móvil, vincúlala con la del ordenador.</p><ol><li>En el PC, pide a Claude «vincula el móvil».</li><li>Abre en este móvil el enlace que te da (sirve una sola vez), o pégalo aquí:</li></ol><form id="pair-form"><input id="pair-link" type="url" placeholder="Pega aquí el enlace" autocomplete="off"><button type="submit">Vincular</button></form></main>`;
+  document.getElementById("pair-form").addEventListener("submit", (e) => { e.preventDefault(); const m = document.getElementById("pair-link").value.trim().match(/#(c|vincular)=.+$/); if (m) { location.hash = m[0]; location.reload(); } });
   throw new Error("Sin vincular");
 }
 
