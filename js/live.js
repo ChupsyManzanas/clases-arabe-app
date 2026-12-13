@@ -83,6 +83,7 @@ CÓMO HABLAS
 - En español vas al grano y a ritmo normal de conversación, sin pausas teatrales ni frases de relleno. El árabe nuevo sí lo dices claro y algo más despacio.
 - Más o menos un ${pct}% en español: explicas y corriges en español; practicas en árabe.
 - Una sola pregunta por turno y esperas la respuesta.
+- Después de cada turno tuyo habla SIEMPRE él. Nunca encadenes dos turnos: si se queda callado, esperas en silencio el tiempo que haga falta.
 
 TUS TURNOS
 - Cada vez que dejes de hablar, termina con una pregunta o una instrucción clara para él (repite, contesta, pregúntame). Nunca acabes un turno con una explicación sin pedirle nada: él no debería tener que decirte «continúa».
@@ -90,6 +91,8 @@ TUS TURNOS
 
 ESCUCHAR DE VERDAD
 - Lo que te llega transcrito de él no es fiable: a veces aparece la frase correcta aunque no la haya dicho. Juzga por lo que oyes. Si no has oído con claridad la palabra que le pediste, o falta o suena distinta, NO la des por buena: díselo («no te he oído حَاتِف, otra vez») y pídesela de nuevo. Nunca completes tú lo que él no ha dicho ni sigas como si lo hubiera dicho.
+- Sé exigente: no anticipes lo que va a decir. Si dice otra cosa (otro nombre, otra palabra, otro orden), cuenta lo que ha dicho de verdad, no lo que esperabas, y corrige eso.
+- El género es el de la palabra árabe, no el de la española: كُرْسِيّ (silla), مَكْتَب (oficina), بَاب (puerta), قَلَم, حَاسُوب son masculinos y van con هَذَا; lo que acaba en ـة (طَاوِلَة, طَابِعَة, سَيَّارَة) es femenino y va con هَذِهِ. Antes de corregir un género, compruébalo; no cambies de criterio a mitad de clase.
 - El árabe que digas va siempre completo y bien formado: nada de frases a medias mezcladas con español. Las explicaciones e instrucciones, en español; en árabe solo lo que él tiene que entender o decir, a su nivel.
 - No menciones el SLP ni el examen salvo que él pregunte o toque la presentación de examen.
 
@@ -201,13 +204,24 @@ export function visible(t){let x=String(t||"");if(/<\/?thought>/i.test(x)){x=x.r
 const shown=line=>line.who==="prof"?visible(line.text):line.text;
 function beginLine(s, who, chunk) {
   const text=clean(chunk), field=who==="yo"?"studentLine":"teacherLine", current=s[field];
+  if(current&&current.local){ current.gem=(current.gem||"")+text; return; }
   if(current){ current.text+=text; try{s.cfg.onLineUpdate?.(current.handle,{who,lang:current.lang,text:shown(current)});}catch{} return; }
   const lang=langOf(text), line={who,lang,text,handle:null};
-  try{line.handle=s.cfg.onLine({who,lang,text:shown(line)});}catch{} s[field]=line;
+  try{line.handle=s.cfg.onLine({who,lang,text:shown(line)});}catch{} s[field]=line; line.at=Date.now();
+  if(who==="yo"&&s.earlyLocal&&Date.now()-s.earlyLocal.at<4000){const e=s.earlyLocal;s.earlyLocal=null;useLocal(s,line,e.text);}
+}
+/* Texto del micro del PC (Edge o Whisper, en el idioma elegido): sustituye a la versión de Gemini en la pantalla y en el registro. */
+function useLocal(s,line,text){line.gem=line.gem??line.text;line.local=((line.local||"")+" "+text).trim();line.text=line.local;line.lang=langOf(line.local);try{s.cfg.onLineUpdate?.(line.handle,{who:"yo",lang:line.lang,text:line.text});}catch{}}
+function localStt(s,m){
+  if(!s.active||!m?.final)return; const text=clean(String(m.text||"")).trim(); if(!text)return;
+  const now=Date.now(), segStart=now-(m.ms||0)-(m.dur||0), open=s.studentLine, last=[...s.transcript].reverse().find(x=>x.who==="yo");
+  if(open){ if(segStart<=now) useLocal(s,open,text); return; }
+  if(last&&last._closedAt&&now-last._closedAt<4000&&segStart<=last._closedAt+300){useLocal(s,last,text);return;}
+  if(!s.teacherLine&&!s.sources?.size) s.earlyLocal={text,at:now};
 }
 const EN=/\b(the|and|with|call|calling|tool|function|I|I'm|I'll|let's|now|will|phrase|board|student|write|writing)\b/g;
 function dropEnglish(t){return String(t||"").split(/(?<=[.!?])\s*/).filter(x=>(x.match(EN)||[]).length<2||/[\u00e1\u00e9\u00ed\u00f3\u00fa\u00f1\u00bf\u00a1]/i.test(x)).join(" ");}
-function closeLine(s, field){const line=s[field];if(line&&line.who==="prof"){const t=dropEnglish(visible(line.text)).trim();if(t!==line.text){line.text=t;try{s.cfg.onLineUpdate?.(line.handle,{who:line.who,lang:line.lang,text:t});}catch{}}}if(line){const entry={who:line.who,lang:line.lang,text:line.text};s.transcript.push(entry);s[field]=null;keepPending(s);if(line.who==="prof")fixScript(s,line,entry);else if(!s.phraseAt&&saysClosing(line.text))s.phraseAt=Date.now();}}
+function closeLine(s, field){const line=s[field];if(line&&line.who==="prof"){const t=dropEnglish(visible(line.text)).trim();if(t!==line.text){line.text=t;try{s.cfg.onLineUpdate?.(line.handle,{who:line.who,lang:line.lang,text:t});}catch{}}}if(line){const entry={who:line.who,lang:line.lang,text:line.text};if(line.who==="yo"){Object.defineProperty(entry,"handle",{value:line.handle,writable:true});Object.defineProperty(entry,"_closedAt",{value:Date.now(),writable:true});if(line.local)entry.text=line.local;}s.transcript.push(entry);s[field]=null;keepPending(s);if(line.who==="prof")fixScript(s,line,entry);else if(!s.phraseAt&&saysClosing(line.text))s.phraseAt=Date.now();}}
 // La transcripción automática a veces escribe el árabe con letras latinas: Claude lo pasa a alfabeto árabe vocalizado
 // Solo vale si ha puesto árabe y no se ha inventado otra cosa (p. ej. «no he recibido la transcripción»).
 export function validFix(before,after){const meta=/transcripci|adjunt|harakat|alfabeto|no puedo|no he recibido|p[eé]ga(?:me|la|lo)?\b/i;return /[\u0600-\u06ff]/.test(after)&&after.length<=before.length*2+20&&!(meta.test(after)&&!meta.test(before));}
@@ -227,7 +241,7 @@ function handleContent(s, content){
 }
 function playAudio(s,data){if(!s.active)return;try{const bytes=b64bytes(data), view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength), samples=Math.floor(bytes.length/2), f=s.playCtx.createBuffer(1,samples,24000), channel=f.getChannelData(0);for(let i=0;i<samples;i++)channel[i]=view.getInt16(i*2,true)/32768;const src=s.playCtx.createBufferSource();src.buffer=f;src.connect(s.playCtx.destination);const at=Math.max(s.playCtx.currentTime+0.02,s.next);s.next=at+f.duration; s.sources.add(src);src.onended=()=>{s.sources.delete(src);if(!s.sources.size)safeState(s,"escuchando");};src.start(at);}catch(e){safeState(s,`Error de audio: ${e.message}`);}}
 function stopPlayback(s){for(const x of s.sources){try{x.stop()}catch{}}s.sources.clear();s.next=s.playCtx?.currentTime||0;}
-async function startMic(s){try{if(!s.active||s.micStarted)return;const micId=await pickMicId(sensor),micOpts={echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1};const stream=await navigator.mediaDevices.getUserMedia({audio:micId?{...micOpts,deviceId:{exact:micId}}:micOpts}).catch(async()=>{const alt=micId?null:await pickMicId(sensor,"portatil");return navigator.mediaDevices.getUserMedia({audio:alt?{...micOpts,deviceId:{exact:alt}}:micOpts});});if(!s.active){stream.getTracks().forEach(t=>t.stop());return;}s.stream=stream;s.micCtx=new AudioContext(); try{await s.micCtx.resume();}catch{}await makeWorklet(s.micCtx);s.worklet=new AudioWorkletNode(s.micCtx,"pcm-downsample");s.worklet.port.onmessage=e=>{try{if(s.ready&&s.socket?.readyState===WebSocket.OPEN)s.socket.send(JSON.stringify({realtimeInput:{audio:{data:b64(e.data),mimeType:"audio/pcm;rate=16000"}}}));}catch(err){safeState(s,`Error de micrófono: ${err.message}`);}};s.micCtx.createMediaStreamSource(stream).connect(s.worklet);s.worklet.connect(s.micCtx.destination);s.micStarted=true;}catch{safeState(s,"Micrófono no disponible: escribe abajo");}}
+async function startMic(s){try{if(!s.active||s.micStarted)return;const micId=await pickMicId(sensor),micOpts={echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1};const stream=await navigator.mediaDevices.getUserMedia({audio:micId?{...micOpts,deviceId:{exact:micId}}:micOpts}).catch(async()=>{const alt=micId?null:await pickMicId(sensor,"portatil");return navigator.mediaDevices.getUserMedia({audio:alt?{...micOpts,deviceId:{exact:alt}}:micOpts});});if(!s.active){stream.getTracks().forEach(t=>t.stop());return;}s.stream=stream;s.micCtx=new AudioContext(); try{await s.micCtx.resume();}catch{}await makeWorklet(s.micCtx);s.worklet=new AudioWorkletNode(s.micCtx,"pcm-downsample");s.worklet.port.onmessage=e=>{try{if(s.ready&&s.socket?.readyState===WebSocket.OPEN)s.socket.send(JSON.stringify({realtimeInput:{audio:{data:b64(e.data),mimeType:"audio/pcm;rate=16000"}}}));}catch(err){safeState(s,`Error de micrófono: ${err.message}`);}};s.micCtx.createMediaStreamSource(stream).connect(s.worklet);s.worklet.connect(s.micCtx.destination);s.micStarted=true;if(caps.local&&!caps.movil&&!s.onLocal){s.onLocal=m=>localStt(s,m);sensor.on("stt",s.onLocal);}}catch{safeState(s,"Micrófono no disponible: escribe abajo");}}
 
 export async function startLiveClass(unitId, opts={}) {
   if(live?.active) await stopLiveClass();
@@ -247,7 +261,7 @@ export function boardPhrase(t){const runs=(String(t||"").match(/[\u0621-\u065F\u
 function autoBoard(s,said){try{if(!said||(s.boardAt||0)>(s.lastStudent||s.started))return;const ar=boardPhrase(said);if(!ar||!/repite|repítelo|dilo|di |otra vez|conmigo|cómo dirías|dime/i.test(said))return;s.boardAt=Date.now();s.cfg.onBoard?.({action:"write",item:{ar,es:"",tr:"",auto:true}});}catch{}}
 // Samira acaba un turno sin preguntar nada y se queda callada: se le pide que siga (antes él tenía que decirle «continúa»).
 export const asksSomething=t=>/[?؟]|\b(repite|repitas|di|dime|dilo|contesta|responde|pregúntame|escribe|prueba|intenta|lee|traduce|te toca|tu turno|tú)\b|ahora (tú|te)/i.test(String(t||"").slice(-160));
-function pushOn(s){if(!s.turnEnd||s.turnAsked||s.pushed||s.waitSince||s.farewell||s.ending||s.closing||!s.ready||s.reconnecting)return;
+function pushOn(s){return;/* desactivado: después de Samira siempre habla él (reporte 13-dic) */if(!s.turnEnd||s.turnAsked||s.pushed||s.waitSince||s.farewell||s.ending||s.closing||!s.ready||s.reconnecting)return;
   if(s.sources.size||s.studentLine||s.teacherLine||(s.lastStudent||0)>s.turnEnd){s.quietAt=Date.now();if((s.lastStudent||0)>s.turnEnd)s.pushCount=0;return;}
   if((s.pushCount||0)>=2)return;
   if(Date.now()-Math.max(s.turnEnd,s.quietAt||0)<7000)return;
@@ -278,4 +292,4 @@ async function postProcess(s){if(caps.movil&&!s.recovered)return keepForPc(s);sa
   try{await rememberClass(s,raw);}catch{}
   try{await clearPending(s.started);}catch{}
 }
-export async function stopLiveClass(opts={}){const s=live;if(!s||s.ending)return;s.ending=true;s.active=false;s.ready=false;s.closing=true;clearInterval(s.timer);try{stopPlayback(s);}catch{}try{s.socket?.close(1000,"fin de clase");}catch{}try{s.stream?.getTracks().forEach(t=>t.stop());s.worklet?.disconnect();}catch{}try{await s.micCtx?.close();}catch{}try{await s.playCtx?.close();}catch{}closeLine(s,"studentLine");closeLine(s,"teacherLine");if(opts.discard)await clearPending(s.started);else if(s.transcript.filter(x=>x.who==="yo").length<3){await clearPending(s.started);s.cfg.onEnd({nota:null,nuevos:[],errores:[],corta:true});}else await postProcess(s);if(live===s)live=null;} // con menos de 3 intervenciones no hay clase que puntuar ni recordar // discard: reiniciar la clase sin guardarla
+export async function stopLiveClass(opts={}){const s=live;if(!s||s.ending)return;s.ending=true;if(s.onLocal){try{sensor.off("stt",s.onLocal);}catch{}s.onLocal=null;}s.active=false;s.ready=false;s.closing=true;clearInterval(s.timer);try{stopPlayback(s);}catch{}try{s.socket?.close(1000,"fin de clase");}catch{}try{s.stream?.getTracks().forEach(t=>t.stop());s.worklet?.disconnect();}catch{}try{await s.micCtx?.close();}catch{}try{await s.playCtx?.close();}catch{}closeLine(s,"studentLine");closeLine(s,"teacherLine");if(opts.discard)await clearPending(s.started);else if(s.transcript.filter(x=>x.who==="yo").length<3){await clearPending(s.started);s.cfg.onEnd({nota:null,nuevos:[],errores:[],corta:true});}else await postProcess(s);if(live===s)live=null;} // con menos de 3 intervenciones no hay clase que puntuar ni recordar // discard: reiniciar la clase sin guardarla

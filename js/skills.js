@@ -13,12 +13,23 @@ const clear = x => { x.replaceChildren(); };
 const today = () => new Date().toISOString();
 
 export function normalizeAr(value) {
-  return String(value || "").normalize("NFC").replace(/[\u064b-\u0652\u0640]/g, "")
-    .replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه")
+  return String(value || "").normalize("NFC").replace(/[\u064b-\u0652\u0670\u0640]/g, "")
+    .replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه")
     .replace(/[\p{P}\p{S}]/gu, " ").replace(/\s+/g, " ").trim();
 }
+// Letra a letra (sin vocales): marca en lo escrito lo que sobra o está mal y en la forma correcta lo que faltaba.
+export function spellDiff(given, target) {
+  const bare = t => [...String(t || "").normalize("NFC").replace(/[\u064b-\u0652\u0670\u0640]/g, "").replace(/\s+/g, " ").trim()], key = ch => ch.replace(/[أإآٱ]/, "ا").replace("ى", "ي").replace("ة", "ه");
+  const a = bare(given), b = bare(target), L = Array.from({ length: a.length + 1 }, () => Array(b.length + 1).fill(0));
+  for (let i = a.length - 1; i >= 0; i--) for (let j = b.length - 1; j >= 0; j--) L[i][j] = key(a[i]) === key(b[j]) ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  const inA = [], inB = []; let i = 0, j = 0;
+  while (i < a.length && j < b.length) { if (key(a[i]) === key(b[j])) { inA.push([a[i++], 0]); inB.push([b[j++], 0]); } else if (L[i + 1][j] >= L[i][j + 1]) inA.push([a[i++], 1]); else inB.push([b[j++], 1]); }
+  while (i < a.length) inA.push([a[i++], 1]); while (j < b.length) inB.push([b[j++], 1]);
+  const paint = (parts, cls) => { const span = document.createElement("span"); span.className = `ar-diff ${cls}`; span.dir = "rtl"; let run = "", mark = 0; const flush = () => { if (!run) return; if (mark) { const m = document.createElement("mark"); m.textContent = run; span.append(m); } else span.append(run); run = ""; }; for (const [ch, m] of parts) { if (m !== mark || ch === " ") { flush(); mark = m; } run += ch; } flush(); return span; };
+  return { given: paint(inA, "wrong-ar"), target: paint(inB, "right-ar"), same: !inA.some(x => x[1]) && !inB.some(x => x[1]) };
+}
 // La respuesta vale aunque falte o sobre la hamza (إسم / اسم), pero se avisa.
-export function hamzaSlip(given, target) { const bare = s => String(s || "").normalize("NFC").replace(/[\u064b-\u0652\u0640]/g, "").replace(/[\p{P}\p{S}]/gu, " ").replace(/\s+/g, " ").trim(); const a = bare(given), b = bare(target); return a !== b && /[أإ]/.test(a + b) && a.replace(/[أإ]/g, "ا") === b.replace(/[أإ]/g, "ا"); }
+export function hamzaSlip(given, target) { const bare = s => String(s || "").normalize("NFC").replace(/[\u064b-\u0652\u0670\u0640]/g, "").replace(/ٱ/g, "ا").replace(/[\p{P}\p{S}]/gu, " ").replace(/\s+/g, " ").trim(); const a = bare(given), b = bare(target); return a !== b && /[أإ]/.test(a + b) && a.replace(/[أإ]/g, "ا") === b.replace(/[أإ]/g, "ا"); }
 export function similarity(a, b, near = false) {
   const x = normalizeAr(a).split(" ").filter(Boolean), y = normalizeAr(b).split(" ").filter(Boolean);
   if (!x.length && !y.length) return 1;
@@ -44,7 +55,8 @@ const words = s => String(s || "").toLocaleLowerCase().normalize("NFD").replace(
 export function lookAlikes(c, pool, n = 3) {
   const arW = new Set(words(normalizeAr(c.ar))), esW = new Set(words(c.es)), len = words(c.es).length, key = String(c.es || "").toLocaleLowerCase();
   const score = x => { const a = words(normalizeAr(x.ar)), e = words(x.es); return 3 * a.filter(w => arW.has(w)).length + 2 * e.filter(w => esW.has(w)).length + (x.unit && x.unit === c.unit ? 2 : 0) - Math.abs(e.length - len) * 1.3 + (e[0] && e[0] === words(c.es)[0] ? 1.5 : 0) + Math.random() * .8; };
-  const seen = new Set([key]), cands = pool.filter(x => { const k = String(x.es || "").toLocaleLowerCase(); if (!x.es || seen.has(k) || words(x.es).join(" ") === words(c.es).join(" ")) return false; seen.add(k); return true; }).map(x => [score(x), x.es]).sort((a, b) => b[0] - a[0]).slice(0, 6).map(x => x[1]);
+  const senses = s => String(s || "").toLocaleLowerCase().split(/[\/;,()]/).map(t => words(t).join(" ")).filter(Boolean), taken = new Set(senses(c.es)), arKey = normalizeAr(c.ar);
+  const seen = new Set([key]), cands = pool.filter(x => { const k = String(x.es || "").toLocaleLowerCase(), xs = senses(x.es); if (!x.es || seen.has(k) || words(x.es).join(" ") === words(c.es).join(" ") || xs.some(t => taken.has(t)) || (x.ar && normalizeAr(x.ar) === arKey)) return false; seen.add(k); xs.forEach(t => taken.add(t)); return true; }).map(x => [score(x), x.es]).sort((a, b) => b[0] - a[0]).slice(0, 6).map(x => x[1]);
   for (let j = cands.length - 1; j > 0; j--) { const k = Math.floor(Math.random() * (j + 1)); [cands[j], cands[k]] = [cands[k], cands[j]]; }
   return cands.slice(0, n);
 }
@@ -73,7 +85,7 @@ export async function runReview(container, { max = 40, unit = null, title = null
   // Los audios de la tanda se preparan al empezar: una tarjeta con texto nuevo ya no tarda en sonar.
   try { void tts.prefetch?.(queue.slice(i).map(voiced)); } catch {}
   const progress = () => { container._card = queue[i] || null; container.dispatchEvent(new CustomEvent("review-progress", { bubbles: true, detail: { left: Math.max(0, queue.length - i), done: i, answered: firstAnswered.size, correct, cards: data.cards } })); };
-  const feedback = (c, ok, given) => { const box = el("div", ok ? "¡Correcto!" : given === null ? "No lo sabías" : "Incorrecto", `fb ${ok ? "ok" : "bad"}`); if (!ok && typeof given === "string" && given) { const p = el("p", "Tu respuesta: "); p.append(el("span", given, "wrong")); box.append(p); } if (ok && typeof given === "string") { if (hamzaSlip(given, c.ar)) box.append(el("p", "Ojo con la hamza: compara la alif de tu respuesta con la de abajo.", "muted")); else if (/[\u0621-\u064A]/.test(given) && !gradeWritten(given, c.ar).exact) { const p = el("p", "Casi: revisa la ortografía. Escribiste ", "muted"); p.append(el("span", given, "wrong")); box.append(p); } } container.append(box, ar(c.ar, "ar good")); if (c.tr) container.append(el("p", c.tr, "good")); container.append(el("p", c.es, "good")); };
+  const feedback = (c, ok, given) => { const box = el("div", ok ? "¡Correcto!" : given === null ? "No lo sabías" : "Incorrecto", `fb ${ok ? "ok" : "bad"}`); if (!ok && typeof given === "string" && given) { const p = el("p", "Tu respuesta: "); p.append(el("span", given, "wrong")); box.append(p); } if (ok && typeof given === "string") { if (hamzaSlip(given, c.ar)) box.append(el("p", "Ojo con la hamza: compara la alif de tu respuesta con la de abajo.", "muted")); else if (/[\u0621-\u064A]/.test(given) && !gradeWritten(given, c.ar).exact) { const d = spellDiff(given, c.ar); if (!d.same) { const p = el("p", "Casi: revisa la ortografía (en color, lo que cambia). Escribiste ", "muted spell-diff"); p.append(d.given, " · se escribe ", d.target); box.append(p); } } } container.append(box, ar(c.ar, "ar good")); if (c.tr) container.append(el("p", c.tr, "good")); container.append(el("p", c.es, "good")); };
   container.tabIndex = 0;
   const keyHandler = e => { if (!active() || e.repeat) return; const k = e.key, grades = container.querySelector(".grades"), typing = /^(INPUT|TEXTAREA)$/.test(e.target?.tagName || ""); if (k === " " && !typing) { const again = container.querySelector(".again"); if (again) { e.preventDefault(); again.click(); return; } } if (grades && (k === "2" || k.toLowerCase() === "d")) { const b = grades.querySelector(".hard"); if (b) { e.preventDefault(); b.click(); return; } } if ((k === "0" || k.toLowerCase() === "n") && container.querySelector(".nose:not(:disabled)")) { container.querySelector(".nose:not(:disabled)").click(); return; } if (/^[1-4]$/.test(k)) { const b = container.querySelectorAll(".opt:not(:disabled)")[Number(k) - 1]; if (b) b.click(); } else if (k === "Enter") { e.preventDefault(); const b = container.querySelector(".done-go") || grades?.querySelector(".pri") || grades?.querySelector('[data-grade="3"]') || grades?.querySelector("button"); if (b) b.click(); } };
   container.onkeydown = keyHandler;

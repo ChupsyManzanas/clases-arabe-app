@@ -140,7 +140,7 @@ Responde en español, breve (máximo 80 palabras) y claro, sin markdown. Escribe
     };
     const hide = document.createElement("input"); hide.type = "checkbox"; const hideLabel = el("label", null, "gw-hide"); hideLabel.append(hide, document.createTextNode(" Ocultar el modelo (escribir de memoria)")); hide.addEventListener("change", paint);
     const input = el("textarea"); input.dir = "rtl"; input.rows = 2; input.placeholder = "Escribe aquí la frase en árabe…"; input.setAttribute("aria-label", "Escribe la frase");
-    const kbd = attachArabicKeyboard(input), feedback = el("p", null, "gw-feedback");
+    const kbd = attachArabicKeyboard(input), feedback = el("p", null, "gw-feedback"); kbd.setOpen(localStorage.getItem("ca:teclado") !== "0"); kbd.button.addEventListener("click", () => localStorage.setItem("ca:teclado", kbd.isOpen() ? "1" : "0")); /* abierto de entrada, como en el repaso */
     const accept = mine => { written.push(sentence()); if (mine) own++; stepIx++; render(); };
     const check = () => { const score = similarity(input.value, sentence()); if (score >= .85) { feedback.className = "gw-feedback good"; feedback.textContent = "¡Bien escrita!"; setTimeout(() => accept(true), 650); } else { feedback.className = "gw-feedback wrong"; const want = sentence().split(/\s+/), got = input.value.split(/\s+/).filter(Boolean); const miss = want.filter(w => !got.some(g => similarity(g, w) === 1)); feedback.textContent = miss.length ? `Casi. Revisa: ${miss.join(" · ")}` : "Casi. Revisa el orden de las palabras."; } };
     input.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); check(); } });
