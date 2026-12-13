@@ -1,5 +1,5 @@
 // Abre sin conexión con la última versión descargada; con conexión, siempre la más reciente.
-const CACHE = "clases-arabe-b882039-20261212221543";
+const CACHE = "clases-arabe-bf1c802-20261213084949";
 self.addEventListener("install", e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(["./", "index.html", "movil.js", "movil.css", "css/app.css", "curriculum.json"]).catch(() => {}))); });
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener("fetch", e => {

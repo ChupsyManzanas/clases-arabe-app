@@ -162,3 +162,10 @@ html.movil #pc-state[data-state=on]{color:var(--gtext)}
 html.movil #pc-state[data-state=off]{color:var(--warn,#d9a441)}
 html.movil #pc-state:active{background:var(--surf2)}
 html.movil #rail-streak{display:none}
+
+/* El móvil ya tiene su teclado árabe: fuera el teclado auxiliar en pantalla y su botón ⌨. */
+html.movil .kbd-toggle,html.movil .kbd{display:none!important}
+/* Responder escribiendo (repaso): la caja ocupa todo el ancho y los botones van debajo. */
+html.movil .view:not(#v-clase) .entry{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:stretch}
+html.movil .view:not(#v-clase) .entry input{grid-column:1/-1;width:100%;min-height:56px;font-size:20px;padding:10px 4px}
+html.movil .view:not(#v-clase) .entry .btn{min-height:48px;padding:0 8px;white-space:normal;line-height:1.15}
