@@ -156,3 +156,30 @@ function pcOnlyCards() { for (const c of document.querySelectorAll("#v-sistema .
 
 new MutationObserver(() => { micChip(); noKeyHints(document.querySelector("main") || document.body); pcOnlyCards(); }).observe(document.body, { childList: true, subtree: true });
 noKeyHints(document.body); pcOnlyCards();
+
+/* Botón «atrás» de Android: cierra la caja abierta o vuelve a la pantalla anterior; solo sale de la app desde Hoy.
+   Mientras haya algo a lo que volver se guarda un paso en el historial; en Hoy sin nada abierto se quita, y entonces «atrás» cierra la app. */
+function backButton() {
+  const view = () => document.querySelector(".view.active")?.id?.replace(/^v-/, "") || "hoy";
+  const stack = []; let last = view(), guarded = false, ignore = 0;
+  const go = name => { const t = document.querySelector(`.tab[data-view="${name}"]`); if (t) t.click(); };
+  const need = () => !!document.querySelector("#report-box") || view() !== "hoy" || stack.length > 0;
+  const sync = () => {
+    if (ignore) return;
+    if (need() && !guarded) { history.pushState({ caAtras: 1 }, ""); guarded = true; }
+    else if (!need() && guarded) { guarded = false; ignore++; history.back(); }
+  };
+  const watch = () => { const v = view(); if (v !== last) { if (stack.at(-1) === v) stack.pop(); else { stack.push(last); if (stack.length > 12) stack.shift(); } last = v; if (v === "hoy") stack.length = 0; } sync(); };
+  new MutationObserver(watch).observe(document.querySelector("main") || document.body, { attributes: true, attributeFilter: ["class"], subtree: true, childList: true });
+  addEventListener("popstate", () => {
+    if (ignore) { ignore--; sync(); return; }
+    guarded = false;
+    const box = document.querySelector("#report-box");
+    if (box) box.remove();
+    else if (view() !== "hoy") { const prev = stack.pop() || "hoy"; last = prev; go(prev); if (prev === "hoy") stack.length = 0; }
+    sync();
+  });
+  new MutationObserver(sync).observe(document.body, { childList: true });
+  sync();
+}
+backButton();
